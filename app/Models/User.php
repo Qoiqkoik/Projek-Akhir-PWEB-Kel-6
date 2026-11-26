@@ -14,6 +14,16 @@ use Illuminate\Notifications\Notifiable;
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
+    public function penghuni()
+    {
+        return $this->hasOne(Penghuni::class);
+    }
+
+    public function pengaduanDitangani()
+    {
+        return $this->hasMany(Pengaduan::class, 'ditangani_oleh');
+    }
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
@@ -29,4 +39,5 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
 }

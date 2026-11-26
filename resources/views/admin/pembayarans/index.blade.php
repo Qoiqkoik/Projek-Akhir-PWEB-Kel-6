@@ -1,0 +1,125 @@
+@extends('layouts.app')
+
+@section('title', 'Kelola Pembayaran Sewa')
+
+@section('content')
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0">Kelola Tagihan & Pembayaran</h4>
+    <div>
+        <a href="{{ route('admin.pembayarans.laporan') }}" class="btn btn-outline-secondary btn-sm me-2">Laporan Keuangan</a>
+        <a href="{{ route('admin.pembayarans.create') }}" class="btn btn-primary btn-sm">+ Buat Tagihan Sewa</a>
+    </div>
+</div>
+
+<!-- Filter -->
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <form method="GET" action="{{ route('admin.pembayarans.index') }}" class="row g-2">
+            <div class="col-md-3">
+                <select name="bulan" class="form-select">
+                    <option value="">-- Semua Bulan --</option>
+                    @for($m = 1; $m <= 12; $m++)
+                        <option value="{{ $m }}" {{ request('bulan') == $m ? 'selected' : '' }}>Bulan {{ $m }}</option>
+                    @endfor
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input type="number" name="tahun" class="form-control" placeholder="Tahun (misal: 2026)" value="{{ request('tahun') }}">
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="">-- Semua Status --</option>
+                    <option value="belum_bayar" {{ request('status') == 'belum_bayar' ? 'selected' : '' }}>Belum Bayar</option>
+                    <option value="menunggu_verifikasi" {{ request('status') == 'menunggu_verifikasi' ? 'selected' : '' }}>Menunggu Verifikasi</option>
+                    <option value="lunas" {{ request('status') == 'lunas' ? 'selected' : '' }}>Lunas</option>
+                    <option value="terlambat" {{ request('status') == 'terlambat' ? 'selected' : '' }}>Terlambat</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-1">
+                <button type="submit" class="btn btn-primary w-100">Filter</button>
+                <a href="{{ route('admin.pembayarans.index') }}" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tabel -->
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-primary">
+                <tr>
+                    <th>Penghuni & Kamar</th>
+                    <th>Periode</th>
+                    <th>Jumlah</th>
+                    <th>Jatuh Tempo</th>
+                    <th>Metode / Bukti</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($pembayarans as $p)
+                <tr>
+                    <td>
+                        <div class="fw-bold">{{ $p->penghuni->user->name }}</div>
+                        <small class="text-muted">Kamar: {{ $p->penghuni->kamar->nomor_kamar ?? '-' }}</small>
+                    </td>
+                    <td>{{ str_pad($p->periode_bulan, 2, '0', STR_PAD_LEFT) }}/{{ $p->periode_tahun }}</td>
+                    <td>Rp {{ number_format($p->jumlah, 0, ',', '.') }}</td>
+                    <td>{{ \Carbon\Carbon::parse($p->jatuh_tempo)->format('d/m/Y') }}</td>
+                    <td>
+                        @if($p->metode)
+                            <span class="text-uppercase small fw-bold">{{ $p->metode }}</span>
+                            @if($p->bukti_bayar)
+                                <br><a href="{{ asset('storage/' . $p->bukti_bayar) }}" target="_blank" class="badge bg-info text-dark text-decoration-none">Lihat Bukti</a>
+                            @endif
+                        @else
+                            <span class="text-muted small">-</span>
+                        @endif
+                    </td>
+                    <td>
+                        @if($p->status === 'lunas')
+                            <span class="badge bg-success">LUNAS</span>
+                        @elseif($p->status === 'menunggu_verifikasi')
+                            <span class="badge bg-warning text-dark">MENUNGGU VERIFIKASI</span>
+                        @elseif($p->status === 'terlambat')
+                            <span class="badge bg-danger">TERLAMBAT</span>
+                        @else
+                            <span class="badge bg-secondary">BELUM BAYAR</span>
+                        @endif
+                    </td>
+                    <td>
+                        @if($p->status === 'menunggu_verifikasi')
+                            <form action="{{ route('admin.pembayarans.verifikasi', $p) }}" method="POST" class="d-inline">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="aksi" value="lunas">
+                                <button class="btn btn-sm btn-success">Terima</button>
+                            </form>
+                            <form action="{{ route('admin.pembayarans.verifikasi', $p) }}" method="POST" class="d-inline">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="aksi" value="tolak">
+                                <button class="btn btn-sm btn-outline-danger">Tolak</button>
+                            </form>
+                        @elseif($p->status !== 'lunas')
+                            <form action="{{ route('admin.pembayarans.verifikasi', $p) }}" method="POST" class="d-inline" onsubmit="return confirm('Catat pembayaran tunai lunas?')">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="aksi" value="tunai">
+                                <button class="btn btn-sm btn-primary">Bayar Tunai</button>
+                            </form>
+                        @endif
+
+                        <form action="{{ route('admin.pembayarans.destroy', $p) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus tagihan ini?')">
+                            @csrf @method('DELETE')
+                            <button class="btn btn-sm btn-danger">Hapus</button>
+                        </form>
+                    </td>
+                </tr>
+                @empty
+                <tr><td colspan="7" class="text-center text-muted py-4">Belum ada data tagihan.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+@endsection
