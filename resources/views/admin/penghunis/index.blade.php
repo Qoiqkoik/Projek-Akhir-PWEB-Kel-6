@@ -1,0 +1,85 @@
+@extends('layouts.app')
+
+@section('title', 'Kelola Data Penghuni')
+
+@section('content')
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0">Kelola Data Penghuni</h4>
+    <a href="{{ route('admin.penghunis.create') }}" class="btn btn-primary btn-sm">+ Tambah Penghuni</a>
+</div>
+
+<!-- Filter & Pencarian -->
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <form method="GET" action="{{ route('admin.penghunis.index') }}" class="row g-2">
+            <div class="col-md-5">
+                <input type="text" name="search" class="form-control" placeholder="Cari nama, email, atau no. HP..." value="{{ request('search') }}">
+            </div>
+            <div class="col-md-4">
+                <select name="status" class="form-select">
+                    <option value="">-- Semua Status --</option>
+                    <option value="aktif" {{ request('status') == 'aktif' ? 'selected' : '' }}>Aktif</option>
+                    <option value="nonaktif" {{ request('status') == 'nonaktif' ? 'selected' : '' }}>Nonaktif</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-1">
+                <button type="submit" class="btn btn-primary w-100">Filter</button>
+                <a href="{{ route('admin.penghunis.index') }}" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tabel Data Penghuni -->
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-primary">
+                <tr>
+                    <th>Nama Penghuni</th>
+                    <th>Email & No. HP</th>
+                    <th>Kamar</th>
+                    <th>Tanggal Masuk</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($penghunis as $p)
+                <tr>
+                    <td class="fw-bold">{{ $p->user->name }}</td>
+                    <td>
+                        <div>{{ $p->user->email }}</div>
+                        <small class="text-muted">{{ $p->user->no_hp }}</small>
+                    </td>
+                    <td>
+                        @if($p->kamar)
+                            <span class="badge bg-info text-dark">Kamar {{ $p->kamar->nomor_kamar }} ({{ $p->kamar->tipe }})</span>
+                        @else
+                            <span class="badge bg-warning text-dark">Belum Ditempatkan</span>
+                        @endif
+                    </td>
+                    <td>{{ \Carbon\Carbon::parse($p->tanggal_masuk)->format('d/m/Y') }}</td>
+                    <td>
+                        @if($p->status === 'aktif')
+                            <span class="badge bg-success">Aktif</span>
+                        @else
+                            <span class="badge bg-secondary">Nonaktif</span>
+                        @endif
+                    </td>
+                    <td>
+                        <a href="{{ route('admin.penghunis.edit', $p) }}" class="btn btn-sm btn-warning">Edit / Atur Kamar</a>
+                        <form action="{{ route('admin.penghunis.destroy', $p) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin hapus penghuni {{ $p->user->name }}?')">
+                            @csrf @method('DELETE')
+                            <button class="btn btn-sm btn-danger">Hapus</button>
+                        </form>
+                    </td>
+                </tr>
+                @empty
+                <tr><td colspan="6" class="text-center text-muted py-4">Belum ada data penghuni.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+@endsection
