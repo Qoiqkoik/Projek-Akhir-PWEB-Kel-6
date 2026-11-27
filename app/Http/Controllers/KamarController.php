@@ -141,4 +141,10 @@ class KamarController extends Controller
 
         return view('penghuni.kamar', compact('penghuni', 'kamarLain'));
     }
+    
+    public function homepage()
+    {
+        $kamars = Kamar::orderBy('nomor_kamar')->get();
+        return view('home', compact('kamars'));
+    }
 }

@@ -2,14 +2,8 @@
 
 use App\Http\Controllers\{AuthController, DashboardController, KamarController, PenghuniController, PembayaranController, PengaduanController, LaporanController};
 
-Route::get('/', function () {
-    if (auth()->check()) {
-        return auth()->user()->role === 'admin'
-            ? redirect()->route('admin.dashboard')
-            : redirect()->route('penghuni.dashboard');
-    }
-    return redirect()->route('login');
-});
+Route::get('/', [KamarController::class, 'homepage'])->name('home');
+Route::post('/booking', [AuthController::class, 'registerBooking'])->name('booking.store');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login')->middleware('guest');
 Route::post('/login', [AuthController::class, 'login'])->middleware('guest');
@@ -29,6 +23,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::patch('pengaduans/{pengaduan}', [PengaduanController::class, 'updateAdmin'])->name('pengaduans.update');
     Route::delete('pengaduans/{pengaduan}', [PengaduanController::class, 'destroy'])->name('pengaduans.destroy');
     Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
+    Route::patch('penghunis/{penghuni}/konfirmasi', [PenghuniController::class, 'konfirmasi'])->name('penghunis.konfirmasi');
     Route::get('laporan/pembayaran', [PembayaranController::class, 'laporan'])->name('pembayarans.laporan');
     Route::get('laporan/pengaduan', [PengaduanController::class, 'laporan'])->name('pengaduans.laporan');
 });
@@ -43,4 +38,5 @@ Route::middleware(['auth', 'role:penghuni'])->prefix('penghuni')->name('penghuni
     Route::post('/tagihan/{pembayaran}/bayar', [PembayaranController::class, 'uploadBukti'])->name('tagihan.bayar');
     Route::get('/pengaduan', [PengaduanController::class, 'indexPenghuni'])->name('pengaduan');
     Route::post('/pengaduan', [PengaduanController::class, 'storePenghuni'])->name('pengaduan.store');
+    Route::post('/booking-kamar', [PenghuniController::class, 'bookingKamar'])->name('booking.kamar');
 });

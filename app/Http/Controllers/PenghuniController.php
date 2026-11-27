@@ -195,4 +195,36 @@ class PenghuniController extends Controller
 
         return back()->with('success', 'Profil Anda berhasil diperbarui.');
     }
+    public function konfirmasi(Request $request, Penghuni $penghuni)
+    {
+        $aksi = $request->input('aksi', 'terima');
+
+        if ($aksi === 'terima') {
+            $penghuni->update(['status' => 'aktif']);
+            if ($penghuni->kamar_id) {
+                Kamar::where('id', $penghuni->kamar_id)->update(['status' => 'terisi']);
+            }
+            return back()->with('success', "Pendaftaran {$penghuni->user->name} dikonfirmasi! Status aktif & kamar terisi.");
+        }
+
+        $penghuni->update(['status' => 'nonaktif', 'kamar_id' => null]);
+        return back()->with('success', "Pengajuan booking {$penghuni->user->name} ditolak.");
+    }
+
+    public function bookingKamar(Request $request)
+    {
+        $penghuni = auth()->user()->penghuni;
+        $validated = $request->validate([
+            'kamar_id'      => 'required|exists:kamars,id',
+            'tanggal_masuk' => 'required|date',
+        ]);
+
+        $penghuni->update([
+            'kamar_id'      => $validated['kamar_id'],
+            'tanggal_masuk' => $validated['tanggal_masuk'],
+            'status'        => 'pending',
+        ]);
+
+        return back()->with('success', 'Permintaan booking kamar berhasil dikirim! Menunggu konfirmasi Admin.');
+    }
 }

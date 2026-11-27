@@ -28,7 +28,13 @@
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Tipe Kamar</label>
-                            <input type="text" name="tipe" class="form-control" value="{{ old('tipe', $kamar->tipe) }}" required>
+                            <select name="tipe" class="form-select" required>
+                                @foreach(['Reguler', 'VIP Non-AC', 'VIP AC', 'Eksekutif'] as $tipeOption)
+                                    <option value="{{ $tipeOption }}" {{ old('tipe', $kamar->tipe) == $tipeOption ? 'selected' : '' }}>
+                                        {{ $tipeOption }}
+                                    </option>
+                                @endforeach
+                            </select>
                         </div>
                     </div>
 
@@ -57,18 +63,13 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Ganti Foto Kamar (Kosongkan jika tidak diganti)</label>
-                        @if($kamar->foto)
-                            <div class="mb-2">
-                                <img src="{{ asset('storage/' . $kamar->foto) }}" width="120" class="rounded border">
-                            </div>
-                        @endif
+                        <label class="form-label">Ganti Foto Kamar (Biarkan kosong jika tidak ingin mengganti)</label>
                         <input type="file" name="foto" class="form-control" accept="image/*">
                     </div>
 
                     <div class="d-flex justify-content-between">
                         <a href="{{ route('admin.kamars.index') }}" class="btn btn-secondary">Kembali</a>
-                        <button type="submit" class="btn btn-primary">Update Kamar</button>
+                        <button type="submit" class="btn btn-warning fw-bold">Update Kamar</button>
                     </div>
                 </form>
             </div>

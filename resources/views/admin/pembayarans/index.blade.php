@@ -69,11 +69,13 @@
                     <td>Rp {{ number_format($p->jumlah, 0, ',', '.') }}</td>
                     <td>{{ \Carbon\Carbon::parse($p->jatuh_tempo)->format('d/m/Y') }}</td>
                     <td>
-                        @if($p->metode)
-                            <span class="text-uppercase small fw-bold">{{ $p->metode }}</span>
+                        @if($p->metode === 'transfer')
+                            <span class="badge bg-info text-dark">Transfer / Online</span>
                             @if($p->bukti_bayar)
-                                <br><a href="{{ asset('storage/' . $p->bukti_bayar) }}" target="_blank" class="badge bg-info text-dark text-decoration-none">Lihat Bukti</a>
+                                <br><a href="{{ asset('storage/' . $p->bukti_bayar) }}" target="_blank" class="small text-decoration-underline">Lihat Bukti</a>
                             @endif
+                        @elseif($p->metode === 'tunai')
+                            <span class="badge bg-success">Tunai (Langsung)</span>
                         @else
                             <span class="text-muted small">-</span>
                         @endif

@@ -12,11 +12,14 @@ class DashboardController extends Controller
 {
     public function admin()
     {
-        $totalKamar = Kamar::count();
-        $kamarKosong = Kamar::where('status', 'kosong')->count();
-        $kamarTerisi = Kamar::where('status', 'terisi')->count();
-        $kamarPerbaikan = Kamar::where('status', 'perbaikan')->count();
-        $penghuniAktif = Penghuni::where('status', 'aktif')->count();
+        // 1. Statistik Kartu Atas
+        $totalKamar      = Kamar::count();
+        $kamarKosong     = Kamar::where('status', 'kosong')->count();
+        $kamarTerisi     = Kamar::where('status', 'terisi')->count();
+        $kamarPerbaikan  = Kamar::where('status', 'perbaikan')->count();
+
+        $penghuniAktif   = Penghuni::where('status', 'aktif')->count();
+        $penghuniPending = Penghuni::where('status', 'pending')->count();
 
         $pemasukanBulanIni = Pembayaran::where('status', 'lunas')
             ->where('periode_bulan', now()->month)
@@ -24,24 +27,50 @@ class DashboardController extends Controller
             ->sum('jumlah');
 
         $tagihanBelumLunas = Pembayaran::whereIn('status', ['belum_bayar', 'menunggu_verifikasi', 'terlambat'])->count();
-        $pengaduanAktif = Pengaduan::whereIn('status', ['diajukan', 'diproses'])->count();
+        $pengaduanAktif    = Pengaduan::whereIn('status', ['diajukan', 'diproses'])->count();
+
+        // 2. Data Grafik Pemasukan 6 Bulan Terakhir
+        $chartLabels = [];
+        $chartPemasukan = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $date = now()->subMonths($i);
+            $chartLabels[] = $date->translatedFormat('M Y');
+            $chartPemasukan[] = Pembayaran::where('status', 'lunas')
+                ->where('periode_bulan', $date->month)
+                ->where('periode_tahun', $date->year)
+                ->sum('jumlah');
+        }
+
+        // 3. Data Tabel Ringkasan Terbaru di Dashboard
+        $penghuniTerbaru = Penghuni::with(['user', 'kamar'])
+            ->latest()
+            ->take(5)
+            ->get();
+
+        $tagihanTerbaru = Pembayaran::with(['penghuni.user', 'penghuni.kamar'])
+            ->latest()
+            ->take(5)
+            ->get();
 
         return view('admin.dashboard', compact(
             'totalKamar', 'kamarKosong', 'kamarTerisi', 'kamarPerbaikan',
-            'penghuniAktif', 'pemasukanBulanIni', 'tagihanBelumLunas', 'pengaduanAktif'
+            'penghuniAktif', 'penghuniPending', 'pemasukanBulanIni',
+            'tagihanBelumLunas', 'pengaduanAktif',
+            'chartLabels', 'chartPemasukan',
+            'penghuniTerbaru', 'tagihanTerbaru'
         ));
     }
 
     public function penghuni()
     {
-        $penghuni = auth()->user()->penghuni()->with('kamar')->first();
+        $user = auth()->user();
+        $penghuni = $user->penghuni()->with('kamar')->first();
+        $kamarTersedia = Kamar::where('status', 'kosong')->orderBy('nomor_kamar')->get();
+
         $tagihanBelumLunas = $penghuni
-            ? $penghuni->pembayarans()->whereIn('status', ['belum_bayar', 'terlambat'])->count()
-            : 0;
-        $pengaduanAktif = $penghuni
-            ? $penghuni->pengaduans()->whereIn('status', ['diajukan', 'diproses'])->count()
+            ? Pembayaran::where('penghuni_id', $penghuni->id)->where('status', '!=', 'lunas')->count()
             : 0;
 
-        return view('penghuni.dashboard', compact('penghuni', 'tagihanBelumLunas', 'pengaduanAktif'));
+        return view('penghuni.dashboard', compact('user', 'penghuni', 'kamarTersedia', 'tagihanBelumLunas'));
     }
 }

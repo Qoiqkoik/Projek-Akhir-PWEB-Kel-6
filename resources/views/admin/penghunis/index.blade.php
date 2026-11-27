@@ -18,6 +18,7 @@
             <div class="col-md-4">
                 <select name="status" class="form-select">
                     <option value="">-- Semua Status --</option>
+                    <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Menunggu Konfirmasi</option>
                     <option value="aktif" {{ request('status') == 'aktif' ? 'selected' : '' }}>Aktif</option>
                     <option value="nonaktif" {{ request('status') == 'nonaktif' ? 'selected' : '' }}>Nonaktif</option>
                 </select>
@@ -63,11 +64,25 @@
                     <td>
                         @if($p->status === 'aktif')
                             <span class="badge bg-success">Aktif</span>
+                        @elseif($p->status === 'pending')
+                            <span class="badge bg-warning text-dark">Menunggu Konfirmasi</span>
                         @else
                             <span class="badge bg-secondary">Nonaktif</span>
                         @endif
                     </td>
                     <td>
+                        @if($p->status === 'pending')
+                            <form action="{{ route('admin.penghunis.konfirmasi', $p) }}" method="POST" class="d-inline">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="aksi" value="terima">
+                                <button class="btn btn-sm btn-success fw-bold">Konfirmasi</button>
+                            </form>
+                            <form action="{{ route('admin.penghunis.konfirmasi', $p) }}" method="POST" class="d-inline">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="aksi" value="tolak">
+                                <button class="btn btn-sm btn-outline-danger">Tolak</button>
+                            </form>
+                        @endif
                         <a href="{{ route('admin.penghunis.edit', $p) }}" class="btn btn-sm btn-warning">Edit / Atur Kamar</a>
                         <form action="{{ route('admin.penghunis.destroy', $p) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin hapus penghuni {{ $p->user->name }}?')">
                             @csrf @method('DELETE')

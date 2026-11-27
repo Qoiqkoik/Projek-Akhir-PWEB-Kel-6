@@ -27,7 +27,13 @@
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Tipe Kamar</label>
-                            <input type="text" name="tipe" class="form-control" placeholder="Contoh: VIP AC / Reguler" value="{{ old('tipe') }}" required>
+                            <select name="tipe" class="form-select" required>
+                                <option value="">-- Pilih Tipe Kamar --</option>
+                                <option value="Reguler" {{ old('tipe') == 'Reguler' ? 'selected' : '' }}>Reguler (Standar)</option>
+                                <option value="VIP Non-AC" {{ old('tipe') == 'VIP Non-AC' ? 'selected' : '' }}>VIP Non-AC (Kamar Mandi Dalam)</option>
+                                <option value="VIP AC" {{ old('tipe') == 'VIP AC' ? 'selected' : '' }}>VIP AC (AC + Kamar Mandi Dalam)</option>
+                                <option value="Eksekutif" {{ old('tipe') == 'Eksekutif' ? 'selected' : '' }}>Eksekutif (Full Furnished + Water Heater)</option>
+                            </select>
                         </div>
                     </div>
 
