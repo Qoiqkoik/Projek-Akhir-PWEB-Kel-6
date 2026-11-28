@@ -3,6 +3,12 @@
 @section('title', 'Dashboard Penghuni')
 
 @section('content')
+@php
+    $isAktif = $penghuni && $penghuni->status === 'aktif';
+    $isPending = $penghuni && $penghuni->status === 'pending';
+    $isNonaktif = !$penghuni || $penghuni->status === 'nonaktif';
+@endphp
+
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h4 class="fw-bold mb-0">Selamat Datang, {{ $user->name }}!</h4>
@@ -14,12 +20,27 @@
 </div>
 
 <!-- Banner Status Menunggu Konfirmasi -->
-@if($penghuni && $penghuni->status === 'pending')
+@if($isPending)
     <div class="alert alert-warning border-warning shadow-sm d-flex align-items-center">
         <i class="bi bi-hourglass-split fs-3 me-3 text-warning"></i>
         <div>
-            <h6 class="fw-bold mb-1">Pengajuan Booking Sedang Menunggu Konfirmasi Admin</h6>
-            <small>Anda mengajukan booking untuk <strong>Kamar {{ $penghuni->kamar->nomor_kamar ?? '-' }}</strong>. Admin akan segera memverifikasi pendaftaran Anda.</small>
+            <h6 class="fw-bold mb-1">Pendaftaran Anda Menunggu Konfirmasi Admin</h6>
+            @if($penghuni->kamar)
+                <small>Anda mengajukan booking untuk <strong>Kamar {{ $penghuni->kamar->nomor_kamar }}</strong>. Fitur tagihan dan pengaduan dapat digunakan setelah pendaftaran dikonfirmasi.</small>
+            @else
+                <small>Silakan pilih kamar pada form di bawah untuk mengajukan booking ke admin.</small>
+            @endif
+        </div>
+    </div>
+@endif
+
+<!-- Banner Status Nonaktif -->
+@if($isNonaktif)
+    <div class="alert alert-secondary border-secondary shadow-sm d-flex align-items-center">
+        <i class="bi bi-slash-circle fs-3 me-3 text-secondary"></i>
+        <div>
+            <h6 class="fw-bold mb-1">Akun Penghuni Nonaktif</h6>
+            <small>Pendaftaran Anda ditolak atau masa hunian Anda telah berakhir, sehingga fitur penghuni tidak dapat digunakan. Hubungi admin jika ada pertanyaan.</small>
         </div>
     </div>
 @endif
@@ -62,8 +83,8 @@
                                 <tr>
                                     <td class="text-muted">Status Hunian</td>
                                     <td>
-                                        <span class="badge {{ $penghuni->status === 'aktif' ? 'bg-success' : 'bg-warning text-dark' }}">
-                                            {{ strtoupper($penghuni->status) }}
+                                        <span class="badge {{ $penghuni->status_badge }}">
+                                            {{ $penghuni->status_label }}
                                         </span>
                                     </td>
                                 </tr>
@@ -92,13 +113,18 @@
                     </div>
                 </div>
             </div>
-        @else
-            <!-- Jika Belum Punya Kamar: Tampilkan Pilihan Booking Kamar -->
+        @elseif($isPending)
+            <!-- Penghuni pending yang belum punya kamar: tampilkan pilihan booking kamar -->
             <div class="card border-0 shadow-sm rounded-4 mb-4">
                 <div class="card-header bg-warning text-dark fw-bold py-3">
                     <i class="bi bi-bookmark-plus-fill me-2"></i>Anda Belum Memilih Kamar — Ajukan Booking Sekarang
                 </div>
                 <div class="card-body">
+                    @if ($errors->any())
+                        <div class="alert alert-danger py-2">
+                            <ul class="mb-0 small">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
+                        </div>
+                    @endif
                     <form action="{{ route('penghuni.booking.kamar') }}" method="POST" class="row g-3">
                         @csrf
                         <div class="col-md-6">
@@ -114,7 +140,7 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small fw-bold">Tanggal Mulai Masuk</label>
-                            <input type="date" name="tanggal_masuk" class="form-control" value="{{ now()->toDateString() }}" required>
+                            <input type="date" name="tanggal_masuk" class="form-control" value="{{ now()->toDateString() }}" min="{{ now()->toDateString() }}" required>
                         </div>
                         <div class="col-md-2 d-flex align-items-end">
                             <button type="submit" class="btn btn-primary w-100 fw-bold">Booking</button>
@@ -162,27 +188,31 @@
 
     <!-- Kolom Kanan: Ringkasan Tagihan & Akses Cepat -->
     <div class="col-lg-4">
-        <div class="card border-0 shadow-sm rounded-4 mb-3 bg-primary text-white">
-            <div class="card-body p-4">
-                <h6 class="opacity-75">Tagihan Belum Lunas</h6>
-                <h2 class="fw-bold mb-3">{{ $tagihanBelumLunas }} Tagihan</h2>
-                <a href="{{ route('penghuni.tagihan') }}" class="btn btn-light text-primary fw-bold w-100">
-                    <i class="bi bi-wallet2 me-1"></i>Bayar / Cek Tagihan
-                </a>
+        @if($isAktif)
+            <div class="card border-0 shadow-sm rounded-4 mb-3 bg-primary text-white">
+                <div class="card-body p-4">
+                    <h6 class="opacity-75">Tagihan Belum Lunas</h6>
+                    <h2 class="fw-bold mb-3">{{ $tagihanBelumLunas }} Tagihan</h2>
+                    <a href="{{ route('penghuni.tagihan') }}" class="btn btn-light text-primary fw-bold w-100">
+                        <i class="bi bi-wallet2 me-1"></i>Bayar / Cek Tagihan
+                    </a>
+                </div>
             </div>
-        </div>
+        @endif
 
         <div class="card border-0 shadow-sm rounded-4">
             <div class="card-header bg-white fw-bold">Menu Cepat Penghuni</div>
             <div class="list-group list-group-flush">
-                <a href="{{ route('penghuni.tagihan') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3">
-                    <span><i class="bi bi-receipt text-primary me-2"></i>Riwayat & Metode Pembayaran</span>
-                    <i class="bi bi-chevron-right text-muted"></i>
-                </a>
-                <a href="{{ route('penghuni.pengaduan') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3">
-                    <span><i class="bi bi-tools text-warning me-2"></i>Lapor Kerusakan Fasilitas</span>
-                    <i class="bi bi-chevron-right text-muted"></i>
-                </a>
+                @if($isAktif)
+                    <a href="{{ route('penghuni.tagihan') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3">
+                        <span><i class="bi bi-receipt text-primary me-2"></i>Riwayat & Metode Pembayaran</span>
+                        <i class="bi bi-chevron-right text-muted"></i>
+                    </a>
+                    <a href="{{ route('penghuni.pengaduan') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3">
+                        <span><i class="bi bi-tools text-warning me-2"></i>Lapor Kerusakan Fasilitas</span>
+                        <i class="bi bi-chevron-right text-muted"></i>
+                    </a>
+                @endif
                 <a href="{{ route('penghuni.profil') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3">
                     <span><i class="bi bi-person-gear text-success me-2"></i>Edit Profil & No. WhatsApp</span>
                     <i class="bi bi-chevron-right text-muted"></i>

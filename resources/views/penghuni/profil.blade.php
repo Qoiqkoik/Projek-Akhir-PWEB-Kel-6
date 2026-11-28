@@ -13,10 +13,10 @@
             <div class="card-body">
                 <div class="mb-3">
                     <small class="text-muted d-block">Status Penghuni</small>
-                    @if($penghuni && $penghuni->status === 'aktif')
-                        <span class="badge bg-success">AKTIF</span>
+                    @if($penghuni)
+                        <span class="badge {{ $penghuni->status_badge }}">{{ $penghuni->status_label }}</span>
                     @else
-                        <span class="badge bg-secondary">NONAKTIF</span>
+                        <span class="badge bg-secondary">Nonaktif</span>
                     @endif
                 </div>
 
@@ -68,13 +68,13 @@
                     @method('PUT')
 
                     <div class="mb-3">
-                        <label class="form-label">Nama Lengkap (Digunakan untuk Login)</label>
+                        <label class="form-label">Nama Lengkap</label>
                         <input type="text" name="name" class="form-control" value="{{ old('name', $user->name) }}" required>
                     </div>
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Email</label>
+                            <label class="form-label">Email (Digunakan untuk Login)</label>
                             <input type="email" name="email" class="form-control" value="{{ old('email', $user->email) }}" required>
                         </div>
                         <div class="col-md-6 mb-3">

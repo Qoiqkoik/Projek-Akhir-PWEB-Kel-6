@@ -62,21 +62,19 @@
                     </td>
                     <td>{{ \Carbon\Carbon::parse($p->tanggal_masuk)->format('d/m/Y') }}</td>
                     <td>
-                        @if($p->status === 'aktif')
-                            <span class="badge bg-success">Aktif</span>
-                        @elseif($p->status === 'pending')
-                            <span class="badge bg-warning text-dark">Menunggu Konfirmasi</span>
-                        @else
-                            <span class="badge bg-secondary">Nonaktif</span>
-                        @endif
+                        <span class="badge {{ $p->status_badge }}">{{ $p->status_label }}</span>
                     </td>
                     <td>
                         @if($p->status === 'pending')
-                            <form action="{{ route('admin.penghunis.konfirmasi', $p) }}" method="POST" class="d-inline">
-                                @csrf @method('PATCH')
-                                <input type="hidden" name="aksi" value="terima">
-                                <button class="btn btn-sm btn-success fw-bold">Konfirmasi</button>
-                            </form>
+                            @if($p->kamar_id)
+                                <form action="{{ route('admin.penghunis.konfirmasi', $p) }}" method="POST" class="d-inline">
+                                    @csrf @method('PATCH')
+                                    <input type="hidden" name="aksi" value="terima">
+                                    <button class="btn btn-sm btn-success fw-bold">Konfirmasi</button>
+                                </form>
+                            @else
+                                <small class="text-muted d-block">Belum memilih kamar</small>
+                            @endif
                             <form action="{{ route('admin.penghunis.konfirmasi', $p) }}" method="POST" class="d-inline">
                                 @csrf @method('PATCH')
                                 <input type="hidden" name="aksi" value="tolak">
@@ -84,10 +82,12 @@
                             </form>
                         @endif
                         <a href="{{ route('admin.penghunis.edit', $p) }}" class="btn btn-sm btn-warning">Edit / Atur Kamar</a>
-                        <form action="{{ route('admin.penghunis.destroy', $p) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin hapus penghuni {{ $p->user->name }}?')">
-                            @csrf @method('DELETE')
-                            <button class="btn btn-sm btn-danger">Hapus</button>
-                        </form>
+                        @if($p->status !== 'nonaktif')
+                            <form action="{{ route('admin.penghunis.destroy', $p) }}" method="POST" class="d-inline" onsubmit="return confirm('Nonaktifkan penghuni {{ $p->user->name }}? Riwayat pembayaran dan pengaduan tetap tersimpan.')">
+                                @csrf @method('DELETE')
+                                <button class="btn btn-sm btn-danger">Nonaktifkan</button>
+                            </form>
+                        @endif
                     </td>
                 </tr>
                 @empty

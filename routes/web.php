@@ -30,13 +30,18 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
 // Route Khusus PENGHUNI
 Route::middleware(['auth', 'role:penghuni'])->prefix('penghuni')->name('penghuni.')->group(function () {
+    // Bisa diakses penghuni pending, aktif, maupun nonaktif
     Route::get('/dashboard', [DashboardController::class, 'penghuni'])->name('dashboard');
-    Route::get('/kamar', [KamarController::class, 'infoPenghuni'])->name('kamar');
     Route::get('/profil', [PenghuniController::class, 'profil'])->name('profil');
     Route::put('/profil', [PenghuniController::class, 'updateProfil'])->name('profil.update');
-    Route::get('/tagihan', [PembayaranController::class, 'tagihanPenghuni'])->name('tagihan');
-    Route::post('/tagihan/{pembayaran}/bayar', [PembayaranController::class, 'uploadBukti'])->name('tagihan.bayar');
-    Route::get('/pengaduan', [PengaduanController::class, 'indexPenghuni'])->name('pengaduan');
-    Route::post('/pengaduan', [PengaduanController::class, 'storePenghuni'])->name('pengaduan.store');
     Route::post('/booking-kamar', [PenghuniController::class, 'bookingKamar'])->name('booking.kamar');
+
+    // Fitur khusus penghuni AKTIF
+    Route::middleware('penghuni.aktif')->group(function () {
+        Route::get('/kamar', [KamarController::class, 'infoPenghuni'])->name('kamar');
+        Route::get('/tagihan', [PembayaranController::class, 'tagihanPenghuni'])->name('tagihan');
+        Route::post('/tagihan/{pembayaran}/bayar', [PembayaranController::class, 'uploadBukti'])->name('tagihan.bayar');
+        Route::get('/pengaduan', [PengaduanController::class, 'indexPenghuni'])->name('pengaduan');
+        Route::post('/pengaduan', [PengaduanController::class, 'storePenghuni'])->name('pengaduan.store');
+    });
 });

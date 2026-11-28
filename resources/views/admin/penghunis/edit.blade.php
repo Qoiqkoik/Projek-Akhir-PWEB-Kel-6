@@ -34,7 +34,7 @@
                         <select name="kamar_id" class="form-select">
                             <option value="">-- Belum Ditempatkan / Kosongkan --</option>
                             @foreach($kamars as $k)
-                                <option value="{{ $k->id }}" {{ $penghuni->kamar_id == $k->id ? 'selected' : '' }}>
+                                <option value="{{ $k->id }}" {{ old('kamar_id', $penghuni->kamar_id) == $k->id ? 'selected' : '' }}>
                                     Kamar {{ $k->nomor_kamar }} ({{ $k->tipe }} - Rp {{ number_format($k->harga_per_bulan, 0, ',', '.') }})
                                 </option>
                             @endforeach
@@ -52,8 +52,9 @@
                         <div class="col-md-4 mb-3">
                             <label class="form-label">Status</label>
                             <select name="status" class="form-select" required>
-                                <option value="aktif" {{ $penghuni->status == 'aktif' ? 'selected' : '' }}>Aktif</option>
-                                <option value="nonaktif" {{ $penghuni->status == 'nonaktif' ? 'selected' : '' }}>Nonaktif</option>
+                                <option value="pending" {{ old('status', $penghuni->status) == 'pending' ? 'selected' : '' }}>Menunggu Konfirmasi</option>
+                                <option value="aktif" {{ old('status', $penghuni->status) == 'aktif' ? 'selected' : '' }}>Aktif</option>
+                                <option value="nonaktif" {{ old('status', $penghuni->status) == 'nonaktif' ? 'selected' : '' }}>Nonaktif</option>
                             </select>
                         </div>
                     </div>
