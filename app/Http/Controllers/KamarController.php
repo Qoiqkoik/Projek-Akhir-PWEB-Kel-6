@@ -101,20 +101,30 @@ class KamarController extends Controller
     }
 
     // 7. Hapus kamar
-    public function destroy(Kamar $kamar)
-    {
-        if ($kamar->penghunis()->where('status', 'aktif')->exists()) {
-            return back()->with('error', 'Kamar tidak dapat dihapus karena masih ditempati penghuni aktif.');
-        }
+    
+public function destroy(Kamar $kamar)
+{
+    $tidakBisaDihapus = $kamar->penghunis()
+        ->whereIn('status', ['pending', 'aktif'])
+        ->exists();
 
-        if ($kamar->foto) {
-            Storage::disk('public')->delete($kamar->foto);
-        }
-
-        $kamar->delete();
-
-        return redirect()->route('admin.kamars.index')->with('success', 'Data kamar berhasil dihapus.');
+    if ($tidakBisaDihapus) {
+        return back()->with(
+            'error',
+            'Kamar tidak dapat dihapus karena masih memiliki penghuni aktif atau pengajuan booking yang menunggu konfirmasi.'
+        );
     }
+
+    if ($kamar->foto) {
+        Storage::disk('public')->delete($kamar->foto);
+    }
+
+    $kamar->delete();
+
+    return redirect()->route('admin.kamars.index')
+        ->with('success', 'Data kamar berhasil dihapus.');
+}
+
 
     // 8. Laporan Kondisi Kamar & Tingkat Hunian (Okupansi)
     public function laporan()

@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -153,15 +154,29 @@
                             <span>Kamar {{ $k->nomor_kamar }}</span>
                         </div>
                     @endif
+
                     <div class="card-body d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <h5 class="fw-bold mb-0">Kamar {{ $k->nomor_kamar }}</h5>
+
                             @if($k->status === 'kosong')
-                                <span class="badge bg-success px-3 py-2">Tersedia</span>
-                            @elseif($k->status === 'terisi')
-                                <span class="badge bg-secondary px-3 py-2">Sudah Terisi</span>
+                                @guest
+                                    <button type="button" class="btn btn-primary w-100 fw-bold mt-2"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalBooking"
+                                        onclick="setKamarBooking('{{ $k->id }}', '{{ $k->nomor_kamar }} ({{ $k->tipe }})')">
+                                        <i class="bi bi-calendar-check me-1"></i>
+                                        Booking Kamar Ini
+                                    </button>
+                                @else
+                                    <button class="btn btn-outline-secondary w-100 mt-2" disabled>
+                                        Login Aktif - Booking melalui Dashboard
+                                    </button>
+                                @endguest
                             @else
-                                <span class="badge bg-warning text-dark px-3 py-2">Perbaikan</span>
+                                <button class="btn btn-outline-secondary w-100 mt-2" disabled>
+                                    Tidak Tersedia
+                                </button>
                             @endif
                         </div>
 
@@ -175,16 +190,6 @@
                         <p class="small text-muted flex-grow-1">
                             <strong>Fasilitas:</strong> {{ $k->fasilitas ?? 'Kasur, Lemari Pakaian, Meja Belajar, Wi-Fi' }}
                         </p>
-
-                        @if($k->status === 'kosong')
-                            <button type="button" class="btn btn-primary w-100 fw-bold mt-2"
-                                data-bs-toggle="modal" data-bs-target="#modalBooking"
-                                onclick="setKamarBooking('{{ $k->id }}', '{{ $k->nomor_kamar }} ({{ $k->tipe }})')">
-                                <i class="bi bi-calendar-check me-1"></i>Booking Kamar Ini
-                            </button>
-                        @else
-                            <button class="btn btn-outline-secondary w-100 mt-2" disabled>Tidak Tersedia</button>
-                        @endif
                     </div>
                 </div>
             </div>
@@ -196,6 +201,7 @@
 </section>
 
 <!-- Modal Form Pendaftaran & Booking Kamar -->
+@guest
 <div class="modal fade" id="modalBooking" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -247,6 +253,7 @@
         </div>
     </div>
 </div>
+@endguest
 
 <footer class="bg-dark text-white text-center py-3 mt-5">
     <small>&copy; 2026 FauzanKos Management System. All Rights Reserved.</small>
@@ -258,6 +265,19 @@
         document.getElementById('booking_kamar_id').value = id;
         document.getElementById('booking_kamar_nama').innerText = nama;
     }
+
+    @guest
+        @if ($errors->any())
+            document.addEventListener('DOMContentLoaded', function () {
+                const modalElement = document.getElementById('modalBooking');
+
+                if (modalElement) {
+                    const modal = new bootstrap.Modal(modalElement);
+                    modal.show();
+                }
+            });
+        @endif
+    @endguest
 </script>
 </body>
 </html>

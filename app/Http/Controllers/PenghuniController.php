@@ -123,79 +123,114 @@ class PenghuniController extends Controller
     }
 
     // 5. Update Data Penghuni + Sinkronisasi Status Kamar Lama & Baru
-    public function update(Request $request, Penghuni $penghuni)
-    {
-        $validated = $request->validate([
-            'name'           => 'required|string|max:255',
-            'email'          => 'required|string|email|max:255|unique:users,email,' . $penghuni->user_id,
-            'no_hp'          => 'required|string|max:20',
-            'kamar_id'       => 'nullable|exists:kamars,id',
-            'tanggal_masuk'  => 'required|date',
-            'tanggal_keluar' => 'nullable|date',
-            'status'         => 'required|in:pending,aktif,nonaktif',
+    
+public function update(Request $request, Penghuni $penghuni)
+{
+    $validated = $request->validate([
+        'name'           => 'required|string|max:255',
+        'email'          => 'required|string|email|max:255|unique:users,email,' . $penghuni->user_id,
+        'no_hp'          => 'required|string|max:20',
+        'kamar_id'       => 'nullable|exists:kamars,id',
+        'tanggal_masuk'  => 'required|date',
+        'tanggal_keluar' => 'nullable|date',
+        'status'         => 'required|in:pending,aktif,nonaktif',
+    ]);
+
+    DB::transaction(function () use ($validated, $penghuni) {
+        $kamarLamaId = $penghuni->kamar_id;
+        $status = $validated['status'];
+
+        $kamarBaruId = $status === 'nonaktif'
+            ? null
+            : ($validated['kamar_id'] ?? null);
+
+        // Kunci kamar lama dan baru agar tidak berubah
+        // saat proses update sedang berlangsung.
+        $idsKamar = collect([$kamarLamaId, $kamarBaruId])
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values();
+
+        $kamars = Kamar::whereIn('id', $idsKamar)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        $kamarBaru = $kamarBaruId
+            ? $kamars->get($kamarBaruId)
+            : null;
+
+        if ($kamarBaruId) {
+            // Kamar tidak boleh dalam kondisi perbaikan.
+            if (!$kamarBaru || $kamarBaru->status === 'perbaikan') {
+                throw ValidationException::withMessages([
+                    'kamar_id' => 'Kamar sedang dalam perbaikan dan tidak bisa digunakan.',
+                ]);
+            }
+
+            // Cek apakah ada penghuni pending atau aktif lainnya.
+            $adaPenghuniLain = Penghuni::where('kamar_id', $kamarBaruId)
+                ->whereIn('status', ['pending', 'aktif'])
+                ->where('id', '!=', $penghuni->id)
+                ->exists();
+
+            if ($adaPenghuniLain) {
+                throw ValidationException::withMessages([
+                    'kamar_id' => 'Kamar sudah dipesan atau ditempati penghuni lain.',
+                ]);
+            }
+
+            // Jika bukan kamar lama yang sedang ditempati penghuni aktif,
+            // kamar harus benar-benar tersedia.
+            $masihMenempatiKamarAktif =
+                $kamarBaruId == $kamarLamaId &&
+                $penghuni->status === 'aktif' &&
+                $kamarBaru->status === 'terisi';
+
+            if (!$masihMenempatiKamarAktif &&
+                !Penghuni::kamarBisaDipesan($kamarBaru, $penghuni->id)) {
+                throw ValidationException::withMessages([
+                    'kamar_id' => 'Kamar tidak tersedia. Pilih kamar kosong yang belum dipesan.',
+                ]);
+            }
+        }
+
+        // Update data akun penghuni.
+        $penghuni->user->update([
+            'name'  => $validated['name'],
+            'email' => $validated['email'],
+            'no_hp' => $validated['no_hp'],
         ]);
 
-        DB::transaction(function () use ($validated, $penghuni) {
-            $kamarLamaId = $penghuni->kamar_id;
-            $status      = $validated['status'];
-            $kamarBaruId = $status === 'nonaktif' ? null : ($validated['kamar_id'] ?? null);
+        // Update data penghuni.
+        $penghuni->update([
+            'kamar_id'       => $kamarBaruId,
+            'tanggal_masuk'  => $validated['tanggal_masuk'],
+            'tanggal_keluar' => $validated['tanggal_keluar']
+                ?? ($status === 'nonaktif' ? now()->toDateString() : null),
+            'status'         => $status,
+        ]);
 
-            // Jika pindah ke kamar lain, kamar baru harus kosong dan belum dipesan orang lain
-            if ($kamarBaruId && $kamarBaruId != $kamarLamaId) {
-                $kamarBaru = Kamar::lockForUpdate()->find($kamarBaruId);
+        // Bebaskan kamar lama jika pindah kamar atau tidak lagi aktif.
+        if ($kamarLamaId &&
+            ($kamarLamaId != $kamarBaruId || $status !== 'aktif')) {
+            $this->bebaskanKamar($kamarLamaId);
+        }
 
-                if (!Penghuni::kamarBisaDipesan($kamarBaru, $penghuni->id)) {
-                    throw ValidationException::withMessages([
-                        'kamar_id' => 'Kamar tidak tersedia. Pilih kamar berstatus kosong yang belum dipesan.',
-                    ]);
-                }
-            }
-
-            $penghuni->user->update([
-                'name'  => $validated['name'],
-                'email' => $validated['email'],
-                'no_hp' => $validated['no_hp'],
+        // Kamar hanya menjadi terisi jika penghuni sudah aktif.
+        if ($kamarBaruId && $status === 'aktif') {
+            $kamarBaru->update([
+                'status' => 'terisi',
             ]);
+        }
+    });
 
-            $penghuni->update([
-                'kamar_id'       => $kamarBaruId,
-                'tanggal_masuk'  => $validated['tanggal_masuk'],
-                'tanggal_keluar' => $validated['tanggal_keluar'] ?? ($status === 'nonaktif' ? now()->toDateString() : null),
-                'status'         => $status,
-            ]);
+    return redirect()->route('admin.penghunis.index')
+        ->with('success', 'Data penghuni berhasil diperbarui.');
+}
 
-            // Kosongkan kamar lama jika pindah kamar atau penghuni tidak lagi aktif
-            if ($kamarLamaId && ($kamarLamaId != $kamarBaruId || $status !== 'aktif')) {
-                $this->bebaskanKamar($kamarLamaId);
-            }
-
-            // Penghuni aktif -> kamar menjadi terisi
-            if ($kamarBaruId && $status === 'aktif') {
-                Kamar::where('id', $kamarBaruId)->update(['status' => 'terisi']);
-            }
-        });
-
-        return redirect()->route('admin.penghunis.index')->with('success', 'Data penghuni berhasil diperbarui.');
-    }
-
-    // 6. "Hapus" Penghuni = Nonaktifkan (riwayat pembayaran & pengaduan tetap aman)
-    public function destroy(Penghuni $penghuni)
-    {
-        DB::transaction(function () use ($penghuni) {
-            $kamarId = $penghuni->kamar_id;
-
-            $penghuni->update([
-                'status'         => 'nonaktif',
-                'kamar_id'       => null,
-                'tanggal_keluar' => now()->toDateString(),
-            ]);
-
-            $this->bebaskanKamar($kamarId);
-        });
-
-        return redirect()->route('admin.penghunis.index')
-            ->with('success', 'Penghuni berhasil dinonaktifkan. Riwayat pembayaran dan pengaduan tetap tersimpan.');
-    }
 
     // --- Bagian Profil Penghuni ---
     public function profil(Request $request)
