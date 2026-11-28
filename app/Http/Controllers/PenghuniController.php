@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 class PenghuniController extends Controller
 {
     // Helper: kosongkan kamar jika sudah tidak ada penghuni aktif di dalamnya
-    private function bebaskanKamar($kamarId)
+    private function bebaskanKamar(?int $kamarId): void
     {
         if (!$kamarId) {
             return;
@@ -53,7 +53,7 @@ class PenghuniController extends Controller
     // 2. Form Tambah Penghuni Baru oleh Admin
     public function create()
     {
-        $kamars = Kamar::where('status', 'kosong')->orderBy('nomor_kamar')->get();
+        $kamars = Penghuni::kamarTersedia()->orderBy('nomor_kamar')->get();
         return view('admin.penghunis.create', compact('kamars'));
     }
 
@@ -112,8 +112,9 @@ class PenghuniController extends Controller
     public function edit(Penghuni $penghuni)
     {
         $penghuni->load(['user', 'kamar']);
-        // Tampilkan kamar yang kosong ATAU kamar yang sedang ditempati penghuni ini
-        $kamars = Kamar::where('status', 'kosong')
+
+        // Tampilkan kamar yang tersedia ATAU kamar yang sedang dipegang penghuni ini
+        $kamars = Penghuni::kamarTersedia()
             ->orWhere('id', $penghuni->kamar_id)
             ->orderBy('nomor_kamar')
             ->get();
@@ -197,9 +198,9 @@ class PenghuniController extends Controller
     }
 
     // --- Bagian Profil Penghuni ---
-    public function profil()
+    public function profil(Request $request)
     {
-        $user = auth()->user();
+        $user = $request->user();
         $penghuni = $user->penghuni()->with('kamar')->first();
 
         return view('penghuni.profil', compact('user', 'penghuni'));
@@ -207,7 +208,7 @@ class PenghuniController extends Controller
 
     public function updateProfil(Request $request)
     {
-        $user = auth()->user();
+        $user = $request->user();
 
         $validated = $request->validate([
             'name'     => 'required|string|max:255',
@@ -279,7 +280,7 @@ class PenghuniController extends Controller
     // 8. Penghuni (pending, belum punya kamar) memilih kamar
     public function bookingKamar(Request $request)
     {
-        $penghuni = auth()->user()->penghuni;
+        $penghuni = $request->user()->penghuni;
 
         if (!$penghuni || $penghuni->status !== 'pending') {
             return back()->with('error', 'Booking kamar hanya bisa diajukan oleh penghuni berstatus Menunggu Konfirmasi.');

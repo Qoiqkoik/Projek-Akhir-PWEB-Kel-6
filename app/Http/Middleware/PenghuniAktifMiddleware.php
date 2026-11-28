@@ -10,7 +10,7 @@ class PenghuniAktifMiddleware
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $penghuni = auth()->user()->penghuni;
+        $penghuni = $request->user()->penghuni;
 
         if ($penghuni && $penghuni->status === 'aktif') {
             return $next($request);

@@ -52,8 +52,18 @@ class Penghuni extends Model
         };
     }
 
-    // Kamar hanya boleh dipesan jika berstatus 'kosong' dan belum dipegang
-    // penghuni lain yang berstatus pending/aktif.
+    // Daftar kamar yang benar-benar tersedia untuk dipesan:
+    // status 'kosong' DAN belum dipegang penghuni berstatus pending/aktif.
+    // Dipakai di homepage, dashboard penghuni, dan form admin agar konsisten.
+    public static function kamarTersedia()
+    {
+        return Kamar::where('status', 'kosong')
+            ->whereDoesntHave('penghunis', function ($q) {
+                $q->whereIn('status', ['pending', 'aktif']);
+            });
+    }
+
+    // Validasi satu kamar saat booking (aturannya sama dengan kamarTersedia).
     // $kecualiPenghuniId dipakai agar penghuni itu sendiri tidak dihitung.
     public static function kamarBisaDipesan(?Kamar $kamar, ?int $kecualiPenghuniId = null): bool
     {

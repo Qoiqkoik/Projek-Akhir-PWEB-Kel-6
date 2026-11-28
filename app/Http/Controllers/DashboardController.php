@@ -65,7 +65,9 @@ class DashboardController extends Controller
     {
         $user = auth()->user();
         $penghuni = $user->penghuni()->with('kamar')->first();
-        $kamarTersedia = Kamar::where('status', 'kosong')->orderBy('nomor_kamar')->get();
+
+        // Hanya kamar kosong yang belum dipesan penghuni pending/aktif
+        $kamarTersedia = Penghuni::kamarTersedia()->orderBy('nomor_kamar')->get();
 
         $tagihanBelumLunas = $penghuni
             ? Pembayaran::where('penghuni_id', $penghuni->id)->where('status', '!=', 'lunas')->count()

@@ -74,16 +74,21 @@
                                 <i class="bi bi-house-door me-1"></i>Dashboard & Fasilitas
                             </a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('penghuni.tagihan*') ? 'active fw-bold' : '' }}" href="{{ route('penghuni.tagihan') }}">
-                                <i class="bi bi-wallet2 me-1"></i>Tagihan Saya
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('penghuni.pengaduan*') ? 'active fw-bold' : '' }}" href="{{ route('penghuni.pengaduan') }}">
-                                <i class="bi bi-tools me-1"></i>Pengaduan Saya
-                            </a>
-                        </li>
+
+                        {{-- Menu Tagihan & Pengaduan hanya untuk penghuni berstatus aktif --}}
+                        @if(auth()->user()->penghuni?->status === 'aktif')
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->routeIs('penghuni.tagihan*') ? 'active fw-bold' : '' }}" href="{{ route('penghuni.tagihan') }}">
+                                    <i class="bi bi-wallet2 me-1"></i>Tagihan Saya
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->routeIs('penghuni.pengaduan*') ? 'active fw-bold' : '' }}" href="{{ route('penghuni.pengaduan') }}">
+                                    <i class="bi bi-tools me-1"></i>Pengaduan Saya
+                                </a>
+                            </li>
+                        @endif
+
                         <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('penghuni.profil*') ? 'active fw-bold' : '' }}" href="{{ route('penghuni.profil') }}">
                                 <i class="bi bi-person-circle me-1"></i>Profil

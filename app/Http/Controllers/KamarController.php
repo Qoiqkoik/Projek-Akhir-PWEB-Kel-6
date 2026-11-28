@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Kamar;
+use App\Models\Penghuni;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -137,14 +138,26 @@ class KamarController extends Controller
     public function infoPenghuni()
     {
         $penghuni = auth()->user()->penghuni()->with('kamar')->first();
-        $kamarLain = Kamar::where('status', 'kosong')->orderBy('nomor_kamar')->get();
+        $kamarLain = Penghuni::kamarTersedia()->orderBy('nomor_kamar')->get();
 
         return view('penghuni.kamar', compact('penghuni', 'kamarLain'));
     }
-    
+
     public function homepage()
     {
-        $kamars = Kamar::orderBy('nomor_kamar')->get();
+        // Hitung penghuni pending/aktif di tiap kamar
+        $kamars = Kamar::withCount(['penghunis as dipesan_count' => function ($q) {
+            $q->whereIn('status', ['pending', 'aktif']);
+        }])->orderBy('nomor_kamar')->get();
+
+        // Kamar 'kosong' yang sudah dipesan (pending/aktif) ditampilkan sebagai tidak tersedia.
+        // Hanya untuk tampilan, tidak disimpan ke database.
+        foreach ($kamars as $kamar) {
+            if ($kamar->status === 'kosong' && $kamar->dipesan_count > 0) {
+                $kamar->status = 'terisi';
+            }
+        }
+
         return view('home', compact('kamars'));
     }
 }

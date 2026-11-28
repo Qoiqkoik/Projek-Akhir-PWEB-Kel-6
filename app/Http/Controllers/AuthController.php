@@ -28,7 +28,7 @@ class AuthController extends Controller
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
 
-            if (Auth::user()->role === 'admin') {
+            if ($request->user()->role === 'admin') {
                 return redirect()->route('admin.dashboard');
             }
 
@@ -92,9 +92,17 @@ class AuthController extends Controller
         return redirect()->route('login');
     }
 
-    // Registrasi + booking kamar dari homepage -> status pending
+    // Registrasi + booking kamar dari homepage -> khusus pengunjung yang belum login
     public function registerBooking(Request $request)
     {
+        // Pengguna yang sudah login tidak boleh memakai form ini
+        if ($request->user()) {
+            $tujuan = $request->user()->role === 'admin' ? 'admin.dashboard' : 'penghuni.dashboard';
+
+            return redirect()->route($tujuan)
+                ->with('error', 'Anda sudah login. Booking kamar dilakukan melalui dashboard penghuni.');
+        }
+
         $validated = $request->validate([
             'name'          => 'required|string|max:255',
             'email'         => 'required|string|email|max:255|unique:users,email',

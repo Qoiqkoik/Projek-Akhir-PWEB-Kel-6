@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\{AuthController, DashboardController, KamarController, PenghuniController, PembayaranController, PengaduanController, LaporanController};
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', [KamarController::class, 'homepage'])->name('home');
 Route::post('/booking', [AuthController::class, 'registerBooking'])->name('booking.store');
