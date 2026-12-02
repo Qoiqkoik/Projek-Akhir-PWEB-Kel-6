@@ -47,7 +47,7 @@
             </thead>
             <tbody>
                 @forelse($penghunis as $p)
-                <tr>
+                <tr class="{{ $p->status === 'nonaktif' ? 'table-light text-muted' : '' }}">
                     <td class="fw-bold">{{ $p->user->name }}</td>
                     <td>
                         <div>{{ $p->user->email }}</div>
@@ -56,11 +56,18 @@
                     <td>
                         @if($p->kamar)
                             <span class="badge bg-info text-dark">Kamar {{ $p->kamar->nomor_kamar }} ({{ $p->kamar->tipe }})</span>
+                        @elseif($p->status === 'nonaktif')
+                            <span class="badge bg-secondary">Tidak Menyewa / Keluar</span>
                         @else
                             <span class="badge bg-warning text-dark">Belum Ditempatkan</span>
                         @endif
                     </td>
-                    <td>{{ \Carbon\Carbon::parse($p->tanggal_masuk)->format('d/m/Y') }}</td>
+                    <td>
+                        <div>{{ \Carbon\Carbon::parse($p->tanggal_masuk)->format('d/m/Y') }}</div>
+                        @if($p->status === 'nonaktif' && $p->tanggal_keluar)
+                            <small class="text-danger">Keluar: {{ \Carbon\Carbon::parse($p->tanggal_keluar)->format('d/m/Y') }}</small>
+                        @endif
+                    </td>
                     <td>
                         <span class="badge {{ $p->status_badge }}">{{ $p->status_label }}</span>
                     </td>

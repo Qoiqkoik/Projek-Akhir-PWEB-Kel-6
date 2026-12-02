@@ -20,6 +20,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::resource('penghunis', PenghuniController::class);
     Route::resource('pembayarans', PembayaranController::class);
     Route::patch('pembayarans/{pembayaran}/verifikasi', [PembayaranController::class, 'verifikasi'])->name('pembayarans.verifikasi');
+    Route::get('pembayarans/{pembayaran}/kwitansi', [PembayaranController::class, 'kwitansi'])->name('pembayarans.kwitansi');
     Route::get('pengaduans', [PengaduanController::class, 'indexAdmin'])->name('pengaduans.index');
     Route::patch('pengaduans/{pengaduan}', [PengaduanController::class, 'updateAdmin'])->name('pengaduans.update');
     Route::delete('pengaduans/{pengaduan}', [PengaduanController::class, 'destroy'])->name('pengaduans.destroy');
@@ -42,6 +43,7 @@ Route::middleware(['auth', 'role:penghuni'])->prefix('penghuni')->name('penghuni
         Route::get('/kamar', [KamarController::class, 'infoPenghuni'])->name('kamar');
         Route::get('/tagihan', [PembayaranController::class, 'tagihanPenghuni'])->name('tagihan');
         Route::post('/tagihan/{pembayaran}/bayar', [PembayaranController::class, 'uploadBukti'])->name('tagihan.bayar');
+        Route::get('/tagihan/{pembayaran}/kwitansi', [PembayaranController::class, 'kwitansi'])->name('tagihan.kwitansi');
         Route::get('/pengaduan', [PengaduanController::class, 'indexPenghuni'])->name('pengaduan');
         Route::post('/pengaduan', [PengaduanController::class, 'storePenghuni'])->name('pengaduan.store');
     });

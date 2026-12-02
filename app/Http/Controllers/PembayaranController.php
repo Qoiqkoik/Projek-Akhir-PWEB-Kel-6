@@ -83,10 +83,15 @@ class PembayaranController extends Controller
                         'jumlah'        => $p->kamar->harga_per_bulan,
                         'jatuh_tempo'   => $validated['jatuh_tempo'],
                         'status'        => 'belum_bayar',
-                        'keterangan'    => $validated['keterangan'],
+                        'keterangan'    => $validated['keterangan'] ?? 'Tagihan sewa bulanan otomatis',
                     ]);
                     $created++;
                 }
+            }
+
+            if ($created === 0) {
+                return redirect()->route('admin.pembayarans.index')
+                    ->with('error', 'Semua penghuni aktif sudah memiliki tagihan untuk periode tersebut.');
             }
 
             return redirect()->route('admin.pembayarans.index')
@@ -177,7 +182,7 @@ class PembayaranController extends Controller
         return view('admin.pembayarans.laporan', compact('pembayarans', 'bulan', 'tahun', 'totalPemasukan', 'totalTunggakan'));
     }
 
-    // 7. Halaman Tagihan Saya (Sisi Penghuni - sesuai mockup PDF)
+    // 7. Halaman Tagihan Saya (Sisi Penghuni)
     public function tagihanPenghuni()
     {
         $this->cekJatuhTempo();
@@ -217,5 +222,25 @@ class PembayaranController extends Controller
         $pembayaran->save();
 
         return back()->with('success', 'Konfirmasi pembayaran terkirim! Menunggu verifikasi admin.');
+    }
+
+    // 9. Cetak / Download Kwitansi Resmi (Admin & Penghuni)
+    public function kwitansi(Pembayaran $pembayaran)
+    {
+        $pembayaran->load(['penghuni.user', 'penghuni.kamar']);
+        $user = auth()->user();
+
+        // Pastikan penghuni hanya bisa melihat kwitansi miliknya sendiri
+        if ($user->role !== 'admin') {
+            if (!$user->penghuni || $pembayaran->penghuni_id !== $user->penghuni->id) {
+                abort(403);
+            }
+        }
+
+        if ($pembayaran->status !== 'lunas') {
+            return back()->with('error', 'Kwitansi hanya tersedia untuk pembayaran yang sudah berstatus LUNAS.');
+        }
+
+        return view('pembayarans.kwitansi', compact('pembayaran'));
     }
 }

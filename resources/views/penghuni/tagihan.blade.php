@@ -90,12 +90,15 @@
                     </td>
                     <td style="min-width: 300px;">
                         @if($t->status === 'lunas')
-                            <div class="small text-success fw-bold">
+                            <div class="small text-success fw-bold mb-2">
                                 Lunas via {{ strtoupper($t->metode ?? 'TUNAI') }}
                                 ({{ $t->tanggal_bayar ? \Carbon\Carbon::parse($t->tanggal_bayar)->format('d/m/Y') : '-' }})
                             </div>
+                            <a href="{{ route('penghuni.tagihan.kwitansi', $t) }}" target="_blank" class="btn btn-outline-primary btn-sm fw-bold">
+                                <i class="bi bi-printer-fill me-1"></i>Cetak / Download Kwitansi
+                            </a>
                         @else
-                            <form action="{{ route('penghuni.tagihan.upload', $t) }}" method="POST" enctype="multipart/form-data">
+                            <form action="{{ route('penghuni.tagihan.bayar', $t) }}" method="POST" enctype="multipart/form-data">
                                 @csrf
                                 <input type="hidden" name="tanggal_bayar" value="{{ now()->toDateString() }}">
                                 <div class="mb-2">
